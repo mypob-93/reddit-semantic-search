@@ -2,7 +2,7 @@
 
 A .NET 9 application that collects Reddit posts, generates vector embeddings using local AI models (Ollama), and enables semantic search through a vector database (Qdrant).
 
-## ?? Overview
+## Overview
 
 This project demonstrates a complete RAG (Retrieval-Augmented Generation) pipeline:
 
@@ -12,26 +12,27 @@ This project demonstrates a complete RAG (Retrieval-Augmented Generation) pipeli
 4. **Vector Search**: Stores embeddings in Qdrant for fast similarity search
 5. **Semantic Search**: Interactive CLI to search posts by meaning, not just keywords
 
-## ??? Architecture
+## Architecture
 
 ```
-???????????????????     ???????????????????     ???????????????????
-?    Collector    ???????   PostgreSQL    ???????    Embedder     ?
-? (Fetch Posts)   ?     ?  (Post Storage) ?     ? (Generate Emb.) ?
-???????????????????     ???????????????????     ???????????????????
-                                                         ?
-                        ???????????????????     ???????????????????
-                        ?   Search CLI    ???????     Qdrant      ?
-                        ? (Semantic Search)     ?  (Vector DB)    ?
-                        ???????????????????     ???????????????????
-                                                         ?
-                                                ???????????????????
-                                                ?     Ollama      ?
-                                                ?  (Embeddings)   ?
-                                                ???????????????????
++-------------------+     +-------------------+     +-------------------+
+|     Collector     | --> |    PostgreSQL     | --> |     Embedder      |
+|  (Fetch Posts)    |     |  (Post Storage)   |     | (Generate Emb.)   |
++-------------------+     +-------------------+     +-------------------+
+                                                           |
+                             +-------------------+     +-------------------+
+                             |    Search CLI     | --> |      Qdrant       |
+                             | (Semantic Search) |     |   (Vector DB)     |
+                             +-------------------+     +-------------------+
+                                                           |
+                                                     +-------------------+
+                                                     |      Ollama       |
+                                                     |   (Embeddings)    |
+                                                     +-------------------+
+
 ```
 
-## ?? Projects
+## Projects
 
 | Project | Description |
 |---------|-------------|
@@ -40,7 +41,7 @@ This project demonstrates a complete RAG (Retrieval-Augmented Generation) pipeli
 | `RedditSemanticSearch.Cli` | Interactive CLI for semantic search across embedded posts |
 | `RedditSemanticSearch.Common` | Shared library with models, repositories, and services |
 
-## ?? Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -118,7 +119,7 @@ This project demonstrates a complete RAG (Retrieval-Augmented Generation) pipeli
    > docker exec -it semantic-search-ollama ollama pull nomic-embed-text
    > ```
 
-## ?? Configuration
+## Configuration
 
 Each project has its own `appsettings.json`. Key settings:
 
@@ -165,7 +166,7 @@ Each project has its own `appsettings.json`. Key settings:
 }
 ```
 
-## ?? Docker Compose Profiles
+## Docker Compose Profiles
 
 Run specific components using profiles:
 
@@ -183,12 +184,12 @@ docker-compose --profile embedder up
 docker-compose run --rm search-cli
 ```
 
-## ?? Admin UIs
+## Admin UIs
 
 - **pgAdmin**: http://localhost:5050 (admin@local.com / admin)
 - **Qdrant Dashboard**: http://localhost:6333/dashboard
 
-## ??? Tech Stack
+## Tech Stack
 
 - **.NET 9** - Runtime and SDK
 - **PostgreSQL 16** - Relational database for post storage
@@ -198,7 +199,7 @@ docker-compose run --rm search-cli
 - **Entity Framework Core** - ORM for PostgreSQL
 - **Docker Compose** - Container orchestration
 
-## ?? How It Works
+## How It Works
 
 ### 1. Collecting Posts
 The Collector uses Reddit's public JSON API (`/r/{subreddit}/hot.json`) to fetch posts. No authentication required, but respects rate limits.
@@ -218,62 +219,67 @@ The Search CLI:
 - Performs cosine similarity search in Qdrant
 - Returns top matching posts with scores
 
-## ?? Example Search
+## Example Search
 
 ```
-????????????????????????????????????????????????????????????????
-?          Reddit Semantic Search - Search Console             ?
-????????????????????????????????????????????????????????????????
+----------------------------------------------------------------
+-          Reddit Semantic Search - Search Console             -
+----------------------------------------------------------------
 
-?? Embedding Provider: Ollama (http://localhost:11434)
-?? Vector DB Provider: Qdrant (localhost:6334)
-?? Collection: reddit_posts
-?? Model: nomic-embed-text
+============================================================
+        Reddit Semantic Search - Search Console
+============================================================
 
-?? Enter search query (or 'exit' to quit): best practices for error handling
+Embedding Provider: Ollama (http://localhost:11434)
+Vector DB Provider: Qdrant (localhost:6334)
+Collection: reddit_posts
+Model: nomic-embed-text
 
-? Searching...
+Enter search query (or 'exit' to quit): best practices for error handling
 
-?? Found 5 results:
-?????????????????????????????????????????????????????????????????
-  Score: 0.8234
-  Title: Exception Handling Best Practices in Modern C#
-  Subreddit: r/programming
-  Author: u/developer123
-  URL: https://reddit.com/r/programming/...
-?????????????????????????????????????????????????????????????????
+Searching...
+
+Found 5 results:
+------------------------------------------------------------
+Score: 0.8234
+Title: Exception Handling Best Practices in Modern C#
+Subreddit: r/programming
+Author: u/developer123
+URL: https://reddit.com/r/programming/...
+------------------------------------------------------------
+
 ```
 
-## ?? Project Structure
+## Project Structure
 
 ```
 reddit-semantic-search/
-??? src/
-?   ??? RedditSemanticSearch.Collector/   # Reddit post fetcher
-?   ?   ??? Services/                     # Fetching and storage services
-?   ?   ??? Models/                       # Reddit API response models
-?   ?   ??? appsettings.json
-?   ??? RedditSemanticSearch.Embedder/    # Embedding generator
-?   ?   ??? Services/                     # Embedding and processing services
-?   ?   ??? appsettings.json
-?   ??? RedditSemanticSearch.Cli/         # Search interface
-?   ?   ??? Services/                     # Search service
-?   ?   ??? appsettings.json
-?   ??? RedditSemanticSearch.Common/      # Shared library
-?       ??? Configuration/                # Settings classes
-?       ??? Data/                         # DbContext
-?       ??? Models/                       # Domain models
-?       ??? Repositories/                 # Data access
-?       ??? Services/                     # Embedding & Vector DB services
-??? docker-compose.yml                    # Infrastructure & app services
-??? RedditSemanticSearch.sln              # Solution file
-??? README.md
+├── src/
+│   ├── RedditSemanticSearch.Collector/
+│   │   ├── Services/
+│   │   ├── Models/
+│   │   └── appsettings.json
+│   ├── RedditSemanticSearch.Embedder/
+│   │   ├── Services/
+│   │   └── appsettings.json
+│   ├── RedditSemanticSearch.Cli/
+│   │   ├── Services/
+│   │   └── appsettings.json
+│   └── RedditSemanticSearch.Common/
+│       ├── Configuration/
+│       ├── Data/
+│       ├── Models/
+│       ├── Repositories/
+│       └── Services/
+├── docker-compose.yml
+├── RedditSemanticSearch.sln
+└── README.md
 ```
 
-## ?? License
+## License
 
 MIT License - feel free to use this project for learning and experimentation.
 
-## ?? Contributing
+## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
