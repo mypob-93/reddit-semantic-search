@@ -1,0 +1,174 @@
+name: reddit-semantic-search
+
+services:
+  # =============================================================================
+  # INFRASTRUCTURE SERVICES (always run with docker-compose up)
+  # =============================================================================
+  
+  postgres:
+    image: postgres:16
+    container_name: semantic-search-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: reddit
+      POSTGRES_PASSWORD: reddit
+      POSTGRES_DB: reddit_semantic_search
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reddit -d reddit_semantic_search"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: semantic-search-qdrant
+    restart: unless-stopped
+    environment:
+      # Uncomment to enable API key authentication (recommended for production)
+      # QDRANT__SERVICE__API_KEY: "your-secure-api-key-here"
+      QDRANT__LOG_LEVEL: INFO
+    ports:
+      - "6333:6333" # REST API
+      - "6334:6334" # gRPC
+    volumes:
+      - qdrantdata:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:6333/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: semantic-search-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Ollama model initialization - pulls the embedding model automatically
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: semantic-search-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Pulling nomic-embed-text model..."
+        ollama pull nomic-embed-text
+        echo "Model pull complete!"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+
+  # PostgreSQL admin UI
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: semantic-search-pgadmin
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@local.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmindata:/var/lib/pgadmin
+
+  # =============================================================================
+  # APPLICATION SERVICES (optional, use profiles to run)
+  # 
+  # Usage:
+  #   docker-compose --profile apps up                    # Run all apps
+  #   docker-compose --profile collector up               # Run only collector
+  #   docker-compose --profile embedder up                # Run only embedder
+  #   docker-compose run --rm search-cli                  # Run search CLI interactively
+  # =============================================================================
+
+  collector:
+    build:
+      context: .
+      dockerfile: src/RedditSemanticSearch.Collector/Dockerfile
+    container_name: semantic-search-collector
+    profiles:
+      - apps
+      - collector
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DOTNET_ENVIRONMENT: Docker
+
+  embedder:
+    build:
+      context: .
+      dockerfile: src/RedditSemanticSearch.Embedder/Dockerfile
+    container_name: semantic-search-embedder
+    profiles:
+      - apps
+      - embedder
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    environment:
+      DOTNET_ENVIRONMENT: Docker
+
+  search-cli:
+    build:
+      context: .
+      dockerfile: src/RedditSemanticSearch.Cli/Dockerfile
+    container_name: semantic-search-cli
+    profiles:
+      - apps
+      - search
+    depends_on:
+      qdrant:
+        condition: service_started
+      ollama:
+        condition: service_started
+    environment:
+      DOTNET_ENVIRONMENT: Docker
+    stdin_open: true
+    tty: true
+
+  # ChatGPT-like UI for Ollama (optional)
+  # openwebui:
+  #   image: ghcr.io/open-webui/open-webui:main
+  #   container_name: semantic-search-openwebui
+  #   restart: unless-stopped
+  #   depends_on:
+  #     ollama:
+  #       condition: service_healthy
+  #   environment:
+  #     OLLAMA_BASE_URL: http://ollama:11434
+  #   ports:
+  #     - "3000:8080"
+  #   volumes:
+  #     - openwebuidata:/app/backend/data
+
+volumes:
+  pgdata:
+  qdrantdata:
+  ollamadata:
+  pgadmindata:
+  # openwebuidata:
